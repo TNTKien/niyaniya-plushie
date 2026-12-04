@@ -127,7 +127,7 @@ body {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
   -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
+  touch-action: none;
   outline: none;
 }
 
@@ -195,6 +195,23 @@ body {
     transform: scaleX(1.14);
     opacity: 1;
   }
+
+  .plushie-btn.is-rubbing {
+    cursor: grabbing;
+  }
+
+  .plushie-btn.is-rubbing .plushie-body {
+    transition: transform 0.07s linear;
+  }
+
+  .plushie-btn.is-rubbing .plushie-shadow {
+    transform: scaleX(1.1);
+    opacity: 0.96;
+  }
+
+  .plushie-btn.is-rubbing .pat-hand {
+    transition: opacity 0.12s ease-out, transform 0.06s linear;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -203,7 +220,8 @@ body {
     transition: opacity 0.12s ease;
   }
 
-  .plushie-btn.is-pressed .plushie-body {
+  .plushie-btn.is-pressed .plushie-body,
+  .plushie-btn.is-rubbing .plushie-body {
     opacity: 0.88;
   }
 }
