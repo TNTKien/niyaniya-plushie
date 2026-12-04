@@ -5,7 +5,7 @@
   const RUB_START_THRESHOLD = 12;
   const RUB_FRAME_STEP_PX = 24;
   const RUB_STROKE_DISTANCE = 68;
-  const RUB_COOLDOWN_MS = 155;
+  const RUB_COOLDOWN_MS = 210;
 
   // Classic 5-frame petpet squish synced to petpet-hand.png frames 0..4
   const PAT_SQUISH_FRAMES = [
@@ -30,12 +30,22 @@
     prefersReducedMotion = event.matches;
   });
 
-  // Real sound engine: Web Audio API (zero-latency, overlapping) + HTMLAudio fallback
+  // Real sound banks:
+  // - squeak: plushie squeeze SFX for normal pat
+  // - rubPat: PatPat "pat" voice clips for head-rubbing
   const AudioCtx = window.AudioContext || window.webkitAudioContext || null;
   let audioCtx = null;
   let audioPreloadStarted = false;
-  const decodedBuffers = { pat: null, squeak: null };
-  const soundUrls = { pat: "assets/pat.mp3", squeak: "assets/squeak.mp3" };
+
+  const soundBanks = {
+    squeak: ["assets/plush-squeak-0.mp3", "assets/plush-squeak-1.mp3"],
+    rubPat: ["assets/rub-pat-0.mp3", "assets/rub-pat-1.mp3", "assets/rub-pat-2.mp3"]
+  };
+  const decodedBuffers = {
+    squeak: [null, null],
+    rubPat: [null, null, null]
+  };
+  const lastSoundIndex = { squeak: -1, rubPat: -1 };
 
   function ensureAudioReady() {
     if (!AudioCtx) return;
@@ -52,22 +62,36 @@
     }
     if (!audioPreloadStarted) {
       audioPreloadStarted = true;
-      for (const [key, url] of Object.entries(soundUrls)) {
-        fetch(url)
-          .then((res) => (res.ok ? res.arrayBuffer() : null))
-          .then((buf) => (buf && audioCtx ? audioCtx.decodeAudioData(buf) : null))
-          .then((decoded) => {
-            if (decoded) decodedBuffers[key] = decoded;
-          })
-          .catch(() => {});
+      for (const [bank, urls] of Object.entries(soundBanks)) {
+        urls.forEach((url, index) => {
+          fetch(url)
+            .then((res) => (res.ok ? res.arrayBuffer() : null))
+            .then((buf) => (buf && audioCtx ? audioCtx.decodeAudioData(buf) : null))
+            .then((decoded) => {
+              if (decoded) decodedBuffers[bank][index] = decoded;
+            })
+            .catch(() => {});
+        });
       }
     }
   }
 
-  function playSound(key, { volume = 0.65, rate = 1 } = {}) {
+  function pickVariantIndex(bank) {
+    const len = soundBanks[bank].length;
+    if (len <= 1) return 0;
+    let idx = Math.floor(Math.random() * len);
+    if (idx === lastSoundIndex[bank]) {
+      idx = (idx + 1) % len;
+    }
+    lastSoundIndex[bank] = idx;
+    return idx;
+  }
+
+  function playBankSound(bank, { volume = 0.65, rate = 1 } = {}) {
     ensureAudioReady();
 
-    const buffer = decodedBuffers[key];
+    const idx = pickVariantIndex(bank);
+    const buffer = decodedBuffers[bank][idx];
     if (audioCtx && buffer) {
       try {
         const source = audioCtx.createBufferSource();
@@ -85,7 +109,7 @@
     }
 
     try {
-      const audio = new Audio(soundUrls[key]);
+      const audio = new Audio(soundBanks[bank][idx]);
       audio.volume = Math.min(1, Math.max(0, volume));
       audio.playbackRate = rate;
       audio.play().catch(() => {});
@@ -224,6 +248,7 @@
     tick();
   }
 
+  // Normal pat: plushie squeeze sound
   function pat() {
     count += 1;
     renderCount();
@@ -231,11 +256,7 @@
     animateCounterPop(1.12);
     playNormalPatSequence();
 
-    const rate = 0.96 + Math.random() * 0.1;
-    playSound("pat", { volume: 0.68, rate });
-    if (count % 25 === 0) {
-      playSound("squeak", { volume: 0.28, rate: 0.98 + Math.random() * 0.06 });
-    }
+    playBankSound("squeak", { volume: 0.6, rate: 0.97 + Math.random() * 0.08 });
     pulseHaptic(8);
   }
 
@@ -244,13 +265,11 @@
     isRubbing = true;
     rubCountInGesture = 0;
     rubAnimDistance = 0;
+    lastRubTick = 0;
     suppressNextClick = true;
     patBtn.classList.remove("is-pressed");
     patBtn.classList.add("is-rubbing");
     patHand.classList.add("is-visible");
-
-    // Soft plushie squeak when you start rubbing her head
-    playSound("squeak", { volume: 0.24, rate: 0.96 + Math.random() * 0.08 });
   }
 
   function updateRubPose(clientX, clientY, dx, dy) {
@@ -290,13 +309,14 @@
     }
   }
 
+  // Head-rub stroke: PatPat "pat" voice clips
   function recordRubStroke() {
     rubCountInGesture += 1;
     count += 1;
     renderCount();
     saveCount(count);
     animateCounterPop(1.08);
-    playSound("pat", { volume: 0.42, rate: 0.88 + Math.random() * 0.1 });
+    playBankSound("rubPat", { volume: 0.85, rate: 0.96 + Math.random() * 0.08 });
     pulseHaptic(5);
   }
 
@@ -363,7 +383,7 @@
       const movedFromStart = Math.hypot(event.clientX - startX, event.clientY - startY);
       if (movedFromStart >= RUB_START_THRESHOLD) {
         startRubbing();
-        rubDistance = RUB_STROKE_DISTANCE * 0.45;
+        rubDistance = RUB_STROKE_DISTANCE * 0.65;
       } else {
         return;
       }
