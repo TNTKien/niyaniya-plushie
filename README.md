@@ -1,18 +1,16 @@
 # Pat Niyaniya :3
 
-A minimal web page to pat the Professor Niyaniya plushie.
+A minimal web page to pat and rub the Professor Niyaniya plushie.
 
 ## Features
 
-- Follows your system light/dark theme automatically (pure white / pure black)
-- Tap, click, or press `Space` / `Enter` on the Niyaniya plushie for a normal pat
-- Press and drag back and forth across her head to rub/pet her smoothly
-- Live pat counter persisted locally in `localStorage`
-- Respects `prefers-reduced-motion` and works cleanly on mobile and desktop
+- Follows your system light/dark theme automatically (`#ffffff` / `#000000`)
+- Click, tap, or press `Space` / `Enter` for a normal pat with the classic 5-frame petpet hand sprite
+- Press and drag back and forth across her head to rub/pet her continuously
+- Real pat and plushie squeak sound effects (`assets/pat.mp3`, `assets/squeak.mp3`) via Web Audio API
+- Pat counter persisted in `localStorage`
 
 ## Run locally
-
-Open `index.html` directly in a browser, or serve the folder with any static server:
 
 ```bash
 python3 -m http.server 8000
