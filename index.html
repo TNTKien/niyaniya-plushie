@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#000000" media="(prefers-color-scheme: dark)">
+  <meta name="description" content="Pat the Niyaniya plushie :3">
+  <title>Pat Niyaniya :3</title>
+  <link rel="icon" type="image/png" href="assets/niyaniya-plushie.png">
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <main class="stage">
+    <div class="plushie-wrap">
+      <button
+        type="button"
+        id="pat-btn"
+        class="plushie-btn"
+        aria-label="Pat Niyaniya plushie"
+      >
+        <span class="plushie-shadow" aria-hidden="true"></span>
+        <span class="plushie-body" id="plushie-body">
+          <img
+            class="plushie-img"
+            src="assets/niyaniya-plushie.png"
+            alt="Professor Niyaniya plushie"
+            width="560"
+            height="560"
+            decoding="async"
+            fetchpriority="high"
+            draggable="false"
+          >
+        </span>
+        <span class="pat-hand" id="pat-hand" aria-hidden="true">
+          <svg viewBox="0 0 96 68" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path
+              d="M78 16C71 14.5 63.5 14 54.5 14.5C45 15 35.5 17.5 27.5 21.5C22.5 24 19 27.8 20.5 31.5C21.8 34.8 26.2 35.6 31.8 34.2L22 36.8C16.8 38.2 13.8 41.6 15.2 45.2C16.5 48.6 21.2 49.5 27.2 48L35 46L27.5 49.8C23.5 51.8 21.8 55.2 23.6 58C25.3 60.6 29.8 61.2 35.5 59.2C44 56.2 52 54.5 60 53.2C68.5 51.8 77 49.5 82.5 44C87.5 39 89.2 31.5 87.2 24.8C85.8 20 82.5 17 78 16Z"
+              fill="var(--hand-fill)"
+              stroke="var(--hand-stroke)"
+              stroke-width="2.8"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <path
+              d="M32 34.2C39.5 32.5 46.5 31.8 53 32.2"
+              stroke="var(--hand-stroke)"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              opacity="0.55"
+            />
+            <path
+              d="M35 46C42 44.2 48.5 43.2 54.5 43.2"
+              stroke="var(--hand-stroke)"
+              stroke-width="2.2"
+              stroke-linecap="round"
+              opacity="0.55"
+            />
+          </svg>
+        </span>
+        <span class="particles" id="particles" aria-hidden="true"></span>
+      </button>
+    </div>
+
+    <div class="counter" aria-live="polite" aria-atomic="true">
+      <output id="pat-count" class="counter-value" for="pat-btn">0</output>
+      <span id="pat-label" class="counter-label">tap to pat :3</span>
+    </div>
+  </main>
+</body>
+</html>
