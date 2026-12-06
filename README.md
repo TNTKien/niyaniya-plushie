@@ -23,6 +23,7 @@ A minimal web page to pat and rub Blue Archive & Sensei plushies.
 - Follows your system light/dark theme automatically (`#ffffff` / `#000000`)
 - Click, tap, or press `Space` / `Enter` for a normal pat with the classic 5-frame petpet hand sprite and plushie squeeze sound (`assets/plush-squeak-*.mp3`)
 - Press and drag back and forth across her head to rub/pet continuously with the PatPat "pat" voice clips (`assets/rub-pat-*.mp3`)
+- Probabilistic JP student voice lines (`assets/voices/<student>/*.mp3`) for all 10 Blue Archive students (excluded on Niyaniya, vindvdv, and miya) with non-overlapping playback
 - Independent pat counter per plushie persisted in `localStorage`
 
 ## Run locally

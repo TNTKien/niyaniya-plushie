@@ -8,6 +8,23 @@
   const RUB_FRAME_STEP_PX = 24;
   const RUB_STROKE_DISTANCE = 68;
   const RUB_COOLDOWN_MS = 210;
+  const VOICE_PAT_CHANCE = 0.28;
+  const VOICE_RUB_CHANCE = 0.16;
+  const VOICE_COOLDOWN_MS = 700;
+
+  // Students with random JP voice lines (niyaniya, vindvdv, miya intentionally excluded)
+  const STUDENT_VOICE_COUNTS = {
+    koharu: 4,
+    shiroko: 4,
+    kuroko: 4,
+    koyuki: 4,
+    hina: 4,
+    seia: 4,
+    aoba: 4,
+    hikari: 4,
+    natsu: 4,
+    nozomi: 4
+  };
 
   // Classic 5-frame petpet squish synced to petpet-hand.png frames 0..4
   const PAT_SQUISH_FRAMES = [
@@ -35,9 +52,16 @@
   // Real sound banks:
   // - squeak: plushie squeeze SFX for normal pat
   // - rubPat: PatPat "pat" voice clips for head-rubbing
+  // - voice: optional random JP voice lines for Blue Archive students
   const AudioCtx = window.AudioContext || window.webkitAudioContext || null;
   let audioCtx = null;
   let audioPreloadStarted = false;
+
+  const voiceCount = STUDENT_VOICE_COUNTS[plushieId] || 0;
+  const voiceUrls = Array.from(
+    { length: voiceCount },
+    (_, i) => `${assetBase}/assets/voices/${plushieId}/${i}.mp3`
+  );
 
   const soundBanks = {
     squeak: [
@@ -48,13 +72,19 @@
       `${assetBase}/assets/rub-pat-0.mp3`,
       `${assetBase}/assets/rub-pat-1.mp3`,
       `${assetBase}/assets/rub-pat-2.mp3`
-    ]
+    ],
+    voice: voiceUrls
   };
   const decodedBuffers = {
     squeak: [null, null],
-    rubPat: [null, null, null]
+    rubPat: [null, null, null],
+    voice: Array(voiceCount).fill(null)
   };
-  const lastSoundIndex = { squeak: -1, rubPat: -1 };
+  const lastSoundIndex = { squeak: -1, rubPat: -1, voice: -1 };
+
+  let voicePlaying = false;
+  let voiceCooldownUntil = 0;
+  let voiceResetTimer = null;
 
   function ensureAudioReady() {
     if (!AudioCtx) return;
@@ -96,7 +126,8 @@
     return idx;
   }
 
-  function playBankSound(bank, { volume = 0.65, rate = 1 } = {}) {
+  function playBankSound(bank, { volume = 0.65, rate = 1, onEnd = null } = {}) {
+    if (!soundBanks[bank] || soundBanks[bank].length === 0) return false;
     ensureAudioReady();
 
     const idx = pickVariantIndex(bank);
@@ -110,8 +141,11 @@
         gain.gain.value = volume;
         source.connect(gain);
         gain.connect(audioCtx.destination);
+        if (onEnd) {
+          source.onended = onEnd;
+        }
         source.start(0);
-        return;
+        return true;
       } catch {
         // Fall through to HTMLAudio fallback
       }
@@ -121,10 +155,48 @@
       const audio = new Audio(soundBanks[bank][idx]);
       audio.volume = Math.min(1, Math.max(0, volume));
       audio.playbackRate = rate;
-      audio.play().catch(() => {});
+      if (onEnd) {
+        audio.addEventListener("ended", onEnd, { once: true });
+        audio.addEventListener("error", onEnd, { once: true });
+      }
+      const p = audio.play();
+      if (p && typeof p.catch === "function") {
+        p.catch(() => {
+          if (onEnd) onEnd();
+        });
+      }
+      return true;
     } catch {
-      // Ignore audio playback errors
+      if (onEnd) onEnd();
+      return false;
     }
+  }
+
+  function maybePlayStudentVoice(chance) {
+    if (voiceCount === 0) return false;
+    const now = performance.now();
+    if (voicePlaying || now < voiceCooldownUntil) return false;
+    if (Math.random() >= chance) return false;
+
+    voicePlaying = true;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      clearTimeout(voiceResetTimer);
+      voiceResetTimer = null;
+      voicePlaying = false;
+      voiceCooldownUntil = performance.now() + VOICE_COOLDOWN_MS;
+    };
+
+    // Safety timer prevents stuck voice lock if browser misses ended event
+    voiceResetTimer = window.setTimeout(finish, 6000);
+    const started = playBankSound("voice", { volume: 0.92, rate: 1, onEnd: finish });
+    if (!started) {
+      finish();
+      return false;
+    }
+    return true;
   }
 
   let count = loadCount();
@@ -257,7 +329,7 @@
     tick();
   }
 
-  // Normal pat: plushie squeeze sound
+  // Normal pat: plushie squeeze sound + chance of random student voice line
   function pat() {
     count += 1;
     renderCount();
@@ -265,7 +337,11 @@
     animateCounterPop(1.12);
     playNormalPatSequence();
 
-    playBankSound("squeak", { volume: 0.6, rate: 0.97 + Math.random() * 0.08 });
+    const spoke = maybePlayStudentVoice(VOICE_PAT_CHANCE);
+    playBankSound("squeak", {
+      volume: spoke ? 0.35 : 0.6,
+      rate: 0.97 + Math.random() * 0.08
+    });
     pulseHaptic(8);
   }
 
@@ -318,14 +394,19 @@
     }
   }
 
-  // Head-rub stroke: PatPat "pat" voice clips
+  // Head-rub stroke: PatPat "pat" voice clips + chance of random student voice line
   function recordRubStroke() {
     rubCountInGesture += 1;
     count += 1;
     renderCount();
     saveCount(count);
     animateCounterPop(1.08);
-    playBankSound("rubPat", { volume: 0.85, rate: 0.96 + Math.random() * 0.08 });
+
+    const spoke = maybePlayStudentVoice(VOICE_RUB_CHANCE);
+    playBankSound("rubPat", {
+      volume: spoke ? 0.45 : 0.85,
+      rate: 0.96 + Math.random() * 0.08
+    });
     pulseHaptic(5);
   }
 
