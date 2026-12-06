@@ -1,5 +1,7 @@
 (() => {
-  const STORAGE_KEY = "niyaniya-pat-count";
+  const plushieId = document.body?.dataset?.plushie || "niyaniya";
+  const assetBase = (document.body?.dataset?.assetBase || ".").replace(/\/+$/, "");
+  const STORAGE_KEY = `${plushieId}-pat-count`;
   const FRAME_COUNT = 5;
   const PAT_FRAME_MS = 54;
   const RUB_START_THRESHOLD = 12;
@@ -38,8 +40,15 @@
   let audioPreloadStarted = false;
 
   const soundBanks = {
-    squeak: ["assets/plush-squeak-0.mp3", "assets/plush-squeak-1.mp3"],
-    rubPat: ["assets/rub-pat-0.mp3", "assets/rub-pat-1.mp3", "assets/rub-pat-2.mp3"]
+    squeak: [
+      `${assetBase}/assets/plush-squeak-0.mp3`,
+      `${assetBase}/assets/plush-squeak-1.mp3`
+    ],
+    rubPat: [
+      `${assetBase}/assets/rub-pat-0.mp3`,
+      `${assetBase}/assets/rub-pat-1.mp3`,
+      `${assetBase}/assets/rub-pat-2.mp3`
+    ]
   };
   const decodedBuffers = {
     squeak: [null, null],

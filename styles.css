@@ -150,7 +150,7 @@ body {
 /* Real 5-frame petpet hand spritesheet */
 .pat-hand {
   position: absolute;
-  top: 0%;
+  top: -2%;
   left: 16%;
   width: 62%;
   aspect-ratio: 1;
