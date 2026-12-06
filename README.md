@@ -11,6 +11,12 @@ A minimal web page to pat and rub Blue Archive & Sensei plushies.
 - `/4` — Koyuki
 - `/5` — vindvdv
 - `/6` — miya
+- `/7` — Hina
+- `/8` — Seia
+- `/9` — Aoba
+- `/10` — Hikari
+- `/11` — Natsu
+- `/12` — Nozomi
 
 ## Features
 
