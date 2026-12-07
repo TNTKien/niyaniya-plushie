@@ -1,6 +1,7 @@
-(() => {
-  const plushieId = document.body?.dataset?.plushie || "niyaniya";
-  const assetBase = (document.body?.dataset?.assetBase || ".").replace(/\/+$/, "");
+// Pat/rub motion retained from the original implementation.
+export function mountPatEngine({ plushieId, patBtn, plushieBody, patHand, patHandSprite, onCount, audio }) {
+  const listeners = new AbortController();
+  const listen = (event, handler) => patBtn.addEventListener(event, handler, { signal: listeners.signal });
   const STORAGE_KEY = `${plushieId}-pat-count`;
   const FRAME_COUNT = 5;
   const PAT_FRAME_MS = 54;
@@ -8,24 +9,6 @@
   const RUB_FRAME_STEP_PX = 24;
   const RUB_STROKE_DISTANCE = 68;
   const RUB_COOLDOWN_MS = 210;
-  const VOICE_PAT_CHANCE = 0.28;
-  const VOICE_RUB_CHANCE = 0.16;
-  const VOICE_COOLDOWN_MS = 700;
-
-  // Students with random JP voice lines (niyaniya, vindvdv, miya intentionally excluded)
-  const STUDENT_VOICE_COUNTS = {
-    koharu: 4,
-    shiroko: 4,
-    kuroko: 4,
-    koyuki: 4,
-    hina: 4,
-    seia: 4,
-    aoba: 4,
-    hikari: 4,
-    natsu: 4,
-    nozomi: 4
-  };
-
   // Classic 5-frame petpet squish synced to petpet-hand.png frames 0..4
   const PAT_SQUISH_FRAMES = [
     "translateY(0%) scale(1, 1)",
@@ -35,172 +18,13 @@
     "translateY(-0.5%) scale(0.98, 1.02)"
   ];
 
-  const patBtn = document.getElementById("pat-btn");
-  const plushieBody = document.getElementById("plushie-body");
-  const patHand = document.getElementById("pat-hand");
-  const patHandSprite = document.getElementById("pat-hand-sprite");
-  const countEl = document.getElementById("pat-count");
-
-  const numberFormatter = new Intl.NumberFormat();
   const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
   let prefersReducedMotion = reducedMotionQuery.matches;
-
   reducedMotionQuery.addEventListener("change", (event) => {
     prefersReducedMotion = event.matches;
-  });
-
-  // Real sound banks:
-  // - squeak: plushie squeeze SFX for normal pat
-  // - rubPat: PatPat "pat" voice clips for head-rubbing
-  // - voice: optional random JP voice lines for Blue Archive students
-  const AudioCtx = window.AudioContext || window.webkitAudioContext || null;
-  let audioCtx = null;
-  let audioPreloadStarted = false;
-
-  const voiceCount = STUDENT_VOICE_COUNTS[plushieId] || 0;
-  const voiceUrls = Array.from(
-    { length: voiceCount },
-    (_, i) => `${assetBase}/assets/voices/${plushieId}/${i}.mp3`
-  );
-
-  const soundBanks = {
-    squeak: [
-      `${assetBase}/assets/plush-squeak-0.mp3`,
-      `${assetBase}/assets/plush-squeak-1.mp3`
-    ],
-    rubPat: [
-      `${assetBase}/assets/rub-pat-0.mp3`,
-      `${assetBase}/assets/rub-pat-1.mp3`,
-      `${assetBase}/assets/rub-pat-2.mp3`
-    ],
-    voice: voiceUrls
-  };
-  const decodedBuffers = {
-    squeak: [null, null],
-    rubPat: [null, null, null],
-    voice: Array(voiceCount).fill(null)
-  };
-  const lastSoundIndex = { squeak: -1, rubPat: -1, voice: -1 };
-
-  let voicePlaying = false;
-  let voiceCooldownUntil = 0;
-  let voiceResetTimer = null;
-
-  function ensureAudioReady() {
-    if (!AudioCtx) return;
-    if (!audioCtx) {
-      try {
-        audioCtx = new AudioCtx();
-      } catch {
-        audioCtx = null;
-        return;
-      }
-    }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
-    if (!audioPreloadStarted) {
-      audioPreloadStarted = true;
-      for (const [bank, urls] of Object.entries(soundBanks)) {
-        urls.forEach((url, index) => {
-          fetch(url)
-            .then((res) => (res.ok ? res.arrayBuffer() : null))
-            .then((buf) => (buf && audioCtx ? audioCtx.decodeAudioData(buf) : null))
-            .then((decoded) => {
-              if (decoded) decodedBuffers[bank][index] = decoded;
-            })
-            .catch(() => {});
-        });
-      }
-    }
-  }
-
-  function pickVariantIndex(bank) {
-    const len = soundBanks[bank].length;
-    if (len <= 1) return 0;
-    let idx = Math.floor(Math.random() * len);
-    if (idx === lastSoundIndex[bank]) {
-      idx = (idx + 1) % len;
-    }
-    lastSoundIndex[bank] = idx;
-    return idx;
-  }
-
-  function playBankSound(bank, { volume = 0.65, rate = 1, onEnd = null } = {}) {
-    if (!soundBanks[bank] || soundBanks[bank].length === 0) return false;
-    ensureAudioReady();
-
-    const idx = pickVariantIndex(bank);
-    const buffer = decodedBuffers[bank][idx];
-    if (audioCtx && buffer) {
-      try {
-        const source = audioCtx.createBufferSource();
-        const gain = audioCtx.createGain();
-        source.buffer = buffer;
-        source.playbackRate.value = rate;
-        gain.gain.value = volume;
-        source.connect(gain);
-        gain.connect(audioCtx.destination);
-        if (onEnd) {
-          source.onended = onEnd;
-        }
-        source.start(0);
-        return true;
-      } catch {
-        // Fall through to HTMLAudio fallback
-      }
-    }
-
-    try {
-      const audio = new Audio(soundBanks[bank][idx]);
-      audio.volume = Math.min(1, Math.max(0, volume));
-      audio.playbackRate = rate;
-      if (onEnd) {
-        audio.addEventListener("ended", onEnd, { once: true });
-        audio.addEventListener("error", onEnd, { once: true });
-      }
-      const p = audio.play();
-      if (p && typeof p.catch === "function") {
-        p.catch(() => {
-          if (onEnd) onEnd();
-        });
-      }
-      return true;
-    } catch {
-      if (onEnd) onEnd();
-      return false;
-    }
-  }
-
-  function maybePlayStudentVoice(chance) {
-    if (voiceCount === 0) return false;
-    const now = performance.now();
-    if (voicePlaying || now < voiceCooldownUntil) return false;
-    if (Math.random() >= chance) return false;
-
-    voicePlaying = true;
-    let finished = false;
-    const finish = () => {
-      if (finished) return;
-      finished = true;
-      clearTimeout(voiceResetTimer);
-      voiceResetTimer = null;
-      voicePlaying = false;
-      voiceCooldownUntil = performance.now() + VOICE_COOLDOWN_MS;
-    };
-
-    // Safety timer prevents stuck voice lock if browser misses ended event
-    voiceResetTimer = window.setTimeout(finish, 6000);
-    const started = playBankSound("voice", { volume: 0.92, rate: 1, onEnd: finish });
-    if (!started) {
-      finish();
-      return false;
-    }
-    return true;
-  }
+  }, { signal: listeners.signal });
 
   let count = loadCount();
-  let countAnim = null;
   let patTimer = null;
   let hideHandTimer = null;
   let activePointerId = null;
@@ -242,7 +66,7 @@
   }
 
   function renderCount() {
-    countEl.textContent = numberFormatter.format(count);
+    onCount(count);
   }
 
   function setHandFrame(frameIndex) {
@@ -262,22 +86,6 @@
     patBtn.classList.remove("is-patting");
   }
 
-  function animateCounterPop(scale = 1.12) {
-    if (prefersReducedMotion) return;
-    if (countAnim) countAnim.cancel();
-    countAnim = countEl.animate(
-      [
-        { transform: "scale(1)" },
-        { transform: `scale(${scale})`, offset: 0.35 },
-        { transform: "scale(1)" }
-      ],
-      {
-        duration: 180,
-        easing: "cubic-bezier(0.34, 1.56, 0.64, 1)"
-      }
-    );
-  }
-
   function pulseHaptic(ms) {
     try {
       if (typeof navigator.vibrate === "function") {
@@ -290,6 +98,7 @@
 
   function playNormalPatSequence() {
     stopPatSequence();
+    plushieBody.style.transform = "";
 
     if (prefersReducedMotion) {
       setHandFrame(2);
@@ -334,14 +143,9 @@
     count += 1;
     renderCount();
     saveCount(count);
-    animateCounterPop(1.12);
     playNormalPatSequence();
 
-    const spoke = maybePlayStudentVoice(VOICE_PAT_CHANCE);
-    playBankSound("squeak", {
-      volume: spoke ? 0.35 : 0.6,
-      rate: 0.97 + Math.random() * 0.08
-    });
+    audio.pat(plushieId);
     pulseHaptic(8);
   }
 
@@ -400,17 +204,12 @@
     count += 1;
     renderCount();
     saveCount(count);
-    animateCounterPop(1.08);
 
-    const spoke = maybePlayStudentVoice(VOICE_RUB_CHANCE);
-    playBankSound("rubPat", {
-      volume: spoke ? 0.45 : 0.85,
-      rate: 0.96 + Math.random() * 0.08
-    });
+    audio.rub(plushieId);
     pulseHaptic(5);
   }
 
-  function finishRubbing() {
+  function finishRubbing(cancelled = false) {
     const wasRubbing = isRubbing;
     const hadStrokes = rubCountInGesture > 0;
     isRubbing = false;
@@ -424,7 +223,7 @@
 
     if (!wasRubbing) return;
 
-    if (!hadStrokes) {
+    if (!hadStrokes && !cancelled) {
       recordRubStroke();
     }
 
@@ -437,10 +236,10 @@
     }, 100);
   }
 
-  patBtn.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 && event.pointerType === "mouse") return;
+  listen("pointerdown", (event) => {
+    if (activePointerId !== null || !event.isPrimary || (event.button !== 0 && event.pointerType === "mouse")) return;
 
-    ensureAudioReady();
+    audio.prepare(plushieId);
     activePointerId = event.pointerId;
     startX = event.clientX;
     startY = event.clientY;
@@ -461,7 +260,7 @@
     }
   });
 
-  patBtn.addEventListener("pointermove", (event) => {
+  listen("pointermove", (event) => {
     if (event.pointerId !== activePointerId) return;
 
     const dx = event.clientX - lastX;
@@ -492,28 +291,38 @@
 
   const handlePointerEnd = (event) => {
     if (event.pointerId !== activePointerId) return;
-
+    finishRubbing(event.type !== "pointerup");
     try {
       if (patBtn.hasPointerCapture(event.pointerId)) {
         patBtn.releasePointerCapture(event.pointerId);
       }
-    } catch {
-      // Ignore release errors
-    }
-
-    finishRubbing();
+    } catch {}
   };
 
-  patBtn.addEventListener("pointerup", handlePointerEnd);
-  patBtn.addEventListener("pointercancel", handlePointerEnd);
-  patBtn.addEventListener("lostpointercapture", handlePointerEnd);
+  listen("pointerup", handlePointerEnd);
+  listen("pointercancel", handlePointerEnd);
+  listen("lostpointercapture", handlePointerEnd);
 
-  patBtn.addEventListener("click", () => {
-    if (suppressNextClick) {
+  listen("click", (event) => {
+    if (suppressNextClick && event.detail !== 0) {
       suppressNextClick = false;
       clearTimeout(suppressTimer);
       return;
     }
     pat();
   });
-})();
+
+  return () => {
+    listeners.abort();
+    stopPatSequence();
+    clearTimeout(suppressTimer);
+    if (activePointerId !== null) {
+      try {
+        if (patBtn.hasPointerCapture(activePointerId)) patBtn.releasePointerCapture(activePointerId);
+      } catch {}
+    }
+    patBtn.classList.remove("is-pressed", "is-rubbing");
+    patHand.classList.remove("is-visible");
+    plushieBody.style.transform = "";
+  };
+}
