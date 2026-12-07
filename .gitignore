@@ -1,1 +1,8 @@
-etc/
+.DS_Store
+node_modules/
+dist/
+.wrangler/
+.env
+.env.*
+.dev.vars
+.dev.vars.*

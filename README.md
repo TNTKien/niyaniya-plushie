@@ -1,33 +1,50 @@
 # Pat Plushies :3
 
-A minimal web page to pat and rub Blue Archive & Sensei plushies.
-
-## Routes
-
-- `/0` (and `/`) — Niyaniya
-- `/1` — Koharu
-- `/2` — Shiroko
-- `/3` — Kuroko
-- `/4` — Koyuki
-- `/5` — vindvdv
-- `/6` — miya
-- `/7` — Hina
-- `/8` — Seia
-- `/9` — Aoba
-- `/10` — Hikari
-- `/11` — Natsu
-- `/12` — Nozomi
+A small, single-page fan project for patting and rubbing Blue Archive & Sensei plushies. Reworked with Vue 3, Vite and [Animate UI for Vue](https://animate-ui.com/docs/vue).
 
 ## Features
 
-- Follows your system light/dark theme automatically (`#ffffff` / `#000000`)
-- Click, tap, or press `Space` / `Enter` for a normal pat with the classic 5-frame petpet hand sprite and plushie squeeze sound (`assets/plush-squeak-*.mp3`)
-- Press and drag back and forth across her head to rub/pet continuously with the PatPat "pat" voice clips (`assets/rub-pat-*.mp3`)
-- Probabilistic JP student voice lines (`assets/voices/<student>/*.mp3`) for all 10 Blue Archive students (excluded on Niyaniya, vindvdv, and miya) with non-overlapping playback
-- Independent pat counter per plushie persisted in `localStorage`
+- All 13 original plushies in one thumbnail picker; no navigation or reload.
+- Click/tap, Space or Enter to pat; hold and drag to rub using the original five-frame hand sprite and squish animation.
+- Original squeak/rub sounds and four random Japanese voice lines per student (10 students); voices do not overlap.
+- Independent persistent counters, saved character selection and mute setting; existing counter storage keys are unchanged.
+- System light/dark and reduced-motion preferences.
+- Old numbered links select the corresponding plushie and are normalized to the root URL when served with SPA fallback.
+- All original local assets; no external audio or image service.
 
-## Run locally
+## Development
 
-```bash
-python3 -m http.server 8000
+Node.js 22.12+ (22 LTS recommended).
+
+```sh
+npm install
+npm run dev
+npm test
+npm run build
+npm run preview
 ```
+
+## Cloudflare Workers
+
+The app is client-side only. Wrangler serves the built `dist` directory as Workers Static Assets; no custom Worker script, backend, KV or database is needed.
+
+```sh
+npx wrangler login
+npm run deploy
+```
+
+For Git-based deployment, create a Workers application in Cloudflare, connect this repository, and configure:
+
+| Setting | Value |
+| --- | --- |
+| Root directory | repository root |
+| Build command | `npm run build` |
+| Deploy command | `npx wrangler deploy` |
+| Production branch | `main` (or your desired branch) |
+| Node.js | 22.12+ |
+
+Adjust `name` in `wrangler.jsonc` if needed. The application is not deployed automatically by this repository.
+
+## Adding a plushie
+
+Add an entry to `src/plushies.js`, an image to `public/assets`, and optional voice files under `public/assets/voices/<id>/`. Update the manifest tests when adding or removing characters. The original assets and their attribution remain with the upstream project. Blue Archive and associated artwork/voices belong to their respective owners.
