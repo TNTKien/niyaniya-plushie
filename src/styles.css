@@ -129,7 +129,7 @@ button:focus-visible, summary:focus-visible, a:focus-visible, select:focus-visib
   position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: baseline;
   gap: 7px;
   flex: 1 1 auto;
   min-width: 0;
