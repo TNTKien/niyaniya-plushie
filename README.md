@@ -2,8 +2,6 @@
 
 A cozy little web app for patting Blue Archive plushies. Pick a plushie, click or drag to pet it, and hear its voice.
 
-Built with Vue, Vite, Bun and [Animate UI](https://animate-ui.com/docs/vue).
-
 ## Development
 
 Requires Bun 1.4.4+ and Node.js 22.12+.
