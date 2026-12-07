@@ -13,6 +13,12 @@ bun run dev
 
 Run `bun test` to test, or `bun run build` to build.
 
+## Add a plushie
+
+Add a lowercase kebab-case PNG to `public/assets/<id>-plushie.png` and any number of optional MP3s to `public/assets/voices/<id>/`. For example, `aris-plushie.png` and `voices/aris/0.mp3`.
+
+The name is derived from the ID. Existing characters keep their order; new ones are appended alphabetically. Restart the dev server or rebuild to discover changes. No code or test edits needed.
+
 ## Deploy
 
 Deploy to Cloudflare Workers:
