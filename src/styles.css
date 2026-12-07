@@ -101,7 +101,7 @@ button:focus-visible, summary:focus-visible, a:focus-visible, select:focus-visib
   cursor: pointer;
   color: var(--fg);
 }
-.icon-button:hover, .settings[open] > summary { background: var(--control-hover); }
+.icon-button:hover, .settings-trigger[data-state="open"] { background: var(--control-hover); }
 .icon-button svg, .selected-mark svg {
   display: block;
   width: 21px;
@@ -180,26 +180,93 @@ button:focus-visible, summary:focus-visible, a:focus-visible, select:focus-visib
 }
 .selected-mark svg { width: 11px; height: 11px; stroke-width: 2; }
 .tools { display: flex; align-items: center; gap: 3px; flex: 0 0 auto; }
-.settings { position: relative; }
-.settings summary { list-style: none; background: var(--control); }
-.settings summary::-webkit-details-marker { display: none; }
+.settings-trigger { background: var(--control); }
 .settings-panel {
-  position: absolute;
-  right: 0;
-  bottom: calc(100% + 12px);
-  z-index: 5;
-  min-width: 205px;
+  z-index: 50;
+  width: 220px;
+  max-width: var(--reka-popover-content-available-width, calc(100vw - 20px));
   padding: 14px;
   border: 1px solid var(--line);
   border-radius: 12px;
   background: var(--bg);
+  color: var(--fg);
   box-shadow: 0 8px 28px #0002;
   font-size: 13px;
+  outline: none;
 }
-.settings-panel label { display: flex; align-items: center; gap: 8px; }
-.settings-panel input { accent-color: var(--accent); }
-.settings-panel .theme-setting { justify-content: space-between; margin-top: 12px; }
-.settings-panel select { background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 6px; }
+.settings-count, .theme-setting { display: flex; align-items: center; gap: 10px; }
+.settings-count label { cursor: pointer; user-select: none; }
+.settings-checkbox {
+  flex: 0 0 auto;
+  display: grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--accent);
+  border-radius: 4px;
+  background: transparent;
+  color: var(--mark-fg);
+  cursor: pointer;
+}
+.settings-checkbox[data-state="checked"] { background: var(--accent); }
+.settings-checkbox-indicator { display: grid; place-items: center; line-height: 0; }
+.settings-panel svg, .settings-select-menu svg {
+  display: block;
+  width: 14px;
+  height: 14px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.theme-setting { justify-content: space-between; margin-top: 12px; }
+.settings-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 96px;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--fg);
+  cursor: pointer;
+}
+.settings-select-trigger:hover, .settings-select-trigger[data-state="open"] {
+  background: var(--control-hover);
+}
+.settings-select-menu {
+  z-index: 60;
+  min-width: max(110px, var(--reka-select-trigger-width, 96px));
+  max-height: var(--reka-select-content-available-height, 200px);
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: var(--bg);
+  color: var(--fg);
+  box-shadow: 0 6px 18px #0002;
+  font-size: 13px;
+  outline: none;
+}
+.settings-select-viewport { padding: 4px; }
+.settings-select-item {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 32px;
+  padding: 5px 7px;
+  border-radius: 5px;
+  outline: none;
+  cursor: pointer;
+  user-select: none;
+}
+.settings-select-item[data-highlighted] { background: var(--control-hover); }
+.settings-select-indicator { color: var(--accent); }
 footer {
   display: flex;
   flex-wrap: wrap;

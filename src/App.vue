@@ -2,6 +2,12 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { AnimateUIProvider } from '@animate-ui/vue/provider'
 import { Button } from '@animate-ui/vue/primitives/buttons/button'
+import { CheckboxRoot, CheckboxIndicator } from '@animate-ui/vue/primitives/reka-ui/checkbox'
+import { PopoverRoot, PopoverTrigger, PopoverPortal, PopoverContent } from '@animate-ui/vue/primitives/reka-ui/popover'
+import {
+  SelectRoot, SelectTrigger, SelectValue, SelectPortal, SelectContent,
+  SelectViewport, SelectItem, SelectItemText, SelectItemIndicator,
+} from '@animate-ui/vue/primitives/reka-ui/select'
 import PlushieStage from './components/PlushieStage.vue'
 import { createAudio } from './audio.js'
 import { getPlushie, initialPlushie, plushies, readPreference, writePreference } from './plushies.js'
@@ -18,6 +24,13 @@ const plushie = computed(() => getPlushie(selected.value))
 const audio = createAudio(muted.value)
 const shell = ref(null)
 const picker = ref(null)
+const settingsOpen = ref(false)
+const themeMenuOpen = ref(false)
+const themeOptions = [
+  { value: 'system', label: 'System' },
+  { value: 'light', label: 'Light' },
+  { value: 'dark', label: 'Dark' },
+]
 const fullscreen = ref(false)
 const focusMode = ref(false)
 const immersive = computed(() => fullscreen.value || focusMode.value)
@@ -27,6 +40,7 @@ watch(isDark, value => {
 }, { immediate: true })
 watch(theme, value => writePreference('pat-plushies:theme', value))
 watch(showCount, value => writePreference('pat-plushies:show-count', value))
+watch(settingsOpen, open => { if (!open) themeMenuOpen.value = false })
 
 function select(id) {
   if (selected.value === id) return
@@ -67,7 +81,17 @@ async function toggleFullscreen() {
   focusMode.value = true
 }
 function onKeydown(event) {
-  if (event.key === 'Escape') focusMode.value = false
+  if (event.key === 'Escape' && !event.defaultPrevented && !settingsOpen.value) {
+    focusMode.value = false
+  }
+}
+function onSettingsInteractOutside(event) {
+  // The animated select is portalled beside the popover to avoid clipping.
+  // Treat its content as part of Settings, including keyboard focus changes.
+  const target = event.detail?.originalEvent?.target ?? event.target
+  if (themeMenuOpen.value || (target instanceof Element && target.closest('.settings-select-menu'))) {
+    event.preventDefault()
+  }
 }
 
 if (/^\/(0|[1-9]\d*)\/?$/.test(location.pathname)) {
@@ -119,21 +143,52 @@ onBeforeUnmount(() => {
             </Button>
           </div>
           <div class="tools" role="group" aria-label="Playback and display controls">
-            <details class="settings">
-              <summary class="icon-button" title="Settings" aria-label="Settings">
-                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
-              </summary>
-              <div class="settings-panel">
-                <label><input v-model="showCount" type="checkbox"> Show pat count</label>
-                <label class="theme-setting"><span>Theme</span>
-                  <select v-model="theme">
-                    <option value="system">System</option>
-                    <option value="light">Light</option>
-                    <option value="dark">Dark</option>
-                  </select>
-                </label>
-              </div>
-            </details>
+            <PopoverRoot v-model:open="settingsOpen">
+              <PopoverTrigger as-child>
+                <Button type="button" class="icon-button settings-trigger" :tap-scale="0.94"
+                  title="Settings" aria-label="Settings">
+                  <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h8m4 0h4M4 17h4m4 0h8"/><circle cx="14" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+                </Button>
+              </PopoverTrigger>
+              <PopoverPortal :to="shell || 'body'">
+                <PopoverContent class="settings-panel" side="top" align="end"
+                  :side-offset="12" :collision-padding="10" aria-label="Settings"
+                  @interact-outside="onSettingsInteractOutside">
+                  <div class="settings-count">
+                    <CheckboxRoot id="show-pat-count" v-model="showCount" class="settings-checkbox"
+                      aria-labelledby="show-pat-count-label">
+                      <CheckboxIndicator class="settings-checkbox-indicator">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+                      </CheckboxIndicator>
+                    </CheckboxRoot>
+                    <label id="show-pat-count-label" for="show-pat-count">Show pat count</label>
+                  </div>
+                  <div class="theme-setting">
+                    <span id="theme-label">Theme</span>
+                    <SelectRoot v-model="theme" v-model:open="themeMenuOpen">
+                      <SelectTrigger class="settings-select-trigger" aria-labelledby="theme-label">
+                        <SelectValue placeholder="System" />
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                      </SelectTrigger>
+                      <SelectPortal :to="shell || 'body'">
+                        <SelectContent class="settings-select-menu" position="popper" side="bottom"
+                          align="end" :side-offset="5" :collision-padding="10">
+                          <SelectViewport class="settings-select-viewport">
+                            <SelectItem v-for="option in themeOptions" :key="option.value"
+                              :value="option.value" class="settings-select-item">
+                              <SelectItemText>{{ option.label }}</SelectItemText>
+                              <SelectItemIndicator class="settings-select-indicator">
+                                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12 5 5L20 7"/></svg>
+                              </SelectItemIndicator>
+                            </SelectItem>
+                          </SelectViewport>
+                        </SelectContent>
+                      </SelectPortal>
+                    </SelectRoot>
+                  </div>
+                </PopoverContent>
+              </PopoverPortal>
+            </PopoverRoot>
             <Button type="button" class="icon-button" :tap-scale="0.94"
               :aria-pressed="muted" :aria-label="muted ? 'Unmute sound' : 'Mute sound'"
               :title="muted ? 'Unmute' : 'Mute'" @click="toggleSound">
