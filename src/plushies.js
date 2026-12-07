@@ -18,7 +18,6 @@ export const plushies = [
 }));
 
 export const squeaks = [0, 1].map(i => '/assets/plush-squeak-' + i + '.mp3');
-export const rubSounds = [0, 1, 2].map(i => '/assets/rub-pat-' + i + '.mp3');
 export const getPlushie = id => plushies.find(p => p.id === id) || plushies[0];
 
 export function initialPlushie(path, saved) {
