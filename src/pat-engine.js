@@ -1,5 +1,5 @@
 // Pat/rub motion retained from the original implementation.
-export function mountPatEngine({ plushieId, patBtn, plushieBody, patHand, patHandSprite, onCount, audio }) {
+export function mountPatEngine({ plushieId, patBtn, poseTarget = patBtn, plushieBody, patHand, patHandSprite, onCount, audio }) {
   const listeners = new AbortController();
   const listen = (event, handler) => patBtn.addEventListener(event, handler, { signal: listeners.signal });
   const STORAGE_KEY = `${plushieId}-pat-count`;
@@ -162,7 +162,7 @@ export function mountPatEngine({ plushieId, patBtn, plushieBody, patHand, patHan
   }
 
   function updateRubPose(clientX, clientY, dx, dy) {
-    const rect = patBtn.getBoundingClientRect();
+    const rect = poseTarget.getBoundingClientRect();
     const nx = clamp((clientX - (rect.left + rect.width / 2)) / (rect.width * 0.42), -1, 1);
     const ny = clamp((clientY - (rect.top + rect.height * 0.28)) / (rect.height * 0.42), -0.4, 0.55);
 
@@ -198,7 +198,7 @@ export function mountPatEngine({ plushieId, patBtn, plushieBody, patHand, patHan
     }
   }
 
-  // Head-rub stroke: PatPat "pat" voice clips + chance of random student voice line
+  // Head-rub stroke: chance of random student voice line, without generic rub sounds
   function recordRubStroke() {
     rubCountInGesture += 1;
     count += 1;

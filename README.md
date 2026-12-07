@@ -1,50 +1,53 @@
 # Pat Plushies :3
 
-A small, single-page fan project for patting and rubbing Blue Archive & Sensei plushies. Reworked with Vue 3, Vite and [Animate UI for Vue](https://animate-ui.com/docs/vue).
+A single-page Blue Archive & Sensei plushie fan project, built with Vue 3, Vite, Bun and [Animate UI for Vue](https://animate-ui.com/docs/vue).
 
 ## Features
 
-- All 13 original plushies in one thumbnail picker; no navigation or reload.
-- Click/tap, Space or Enter to pat; hold and drag to rub using the original five-frame hand sprite and squish animation.
-- Original squeak/rub sounds and four random Japanese voice lines per student (10 students); voices do not overlap.
+- Large, distraction-free interactive stage with a strip of 13 circular plushie avatars; no page reloads.
+- Tap/click, Space or Enter to pat; hold and drag to rub using the original five-frame hand sprite and squish animation.
+- Original two squeak sounds on taps and four random Japanese voice lines per student (10 students). Generic rub sound clips have been removed; rubbing can still trigger student voices, and plushies without voices rub silently.
 - Independent persistent counters, saved character selection and mute setting; existing counter storage keys are unchanged.
-- System light/dark and reduced-motion preferences.
-- Old numbered links select the corresponding plushie and are normalized to the root URL when served with SPA fallback.
-- All original local assets; no external audio or image service.
+- Light/dark toggle, system theme option, optional counter, fullscreen (with a focus-mode fallback) and reduced-motion support.
+- Old numbered links select the corresponding plushie and normalize to the root URL.
+- All remaining media is local.
 
 ## Development
 
-Node.js 22.12+ (22 LTS recommended).
+Use Bun 1.4.4 or newer. Node.js 22.12+ is still required by the Vite/Wrangler CLI toolchain (Bun respects their Node shebangs).
 
 ```sh
-npm install
-npm run dev
-npm test
-npm run build
-npm run preview
+bun install
+bun run dev
+bun test
+bun run build
+bun run preview
 ```
+
+Commit the generated `bun.lock` after the first successful installation; then use `bun install --frozen-lockfile` for reproducible installs.
 
 ## Cloudflare Workers
 
-The app is client-side only. Wrangler serves the built `dist` directory as Workers Static Assets; no custom Worker script, backend, KV or database is needed.
+The app is client-side only. Wrangler serves the built `dist` directory using Workers Static Assets, without a backend.
 
 ```sh
-npx wrangler login
-npm run deploy
+bunx wrangler login
+bun run deploy
 ```
 
-For Git-based deployment, create a Workers application in Cloudflare, connect this repository, and configure:
+For an existing Git-based Workers deployment, update the build settings:
 
 | Setting | Value |
 | --- | --- |
 | Root directory | repository root |
-| Build command | `npm run build` |
-| Deploy command | `npx wrangler deploy` |
-| Production branch | `main` (or your desired branch) |
-| Node.js | 22.12+ |
+| Build command | `bun install && bun run build` |
+| Deploy command | `bunx wrangler deploy` |
+| Production branch | `main` |
+| Build variable | `SKIP_DEPENDENCY_INSTALL=1` |
+| Build variable (optional; also pinned in package.json) | `BUN_VERSION=1.4.4` |
 
-Adjust `name` in `wrangler.jsonc` if needed. The application is not deployed automatically by this repository.
+The explicit install plus `SKIP_DEPENDENCY_INSTALL` avoids npm auto-install. Once `bun.lock` is committed, use `bun install --frozen-lockfile && bun run build`. See [Workers build image](https://developers.cloudflare.com/workers/ci-cd/builds/build-image/).
 
 ## Adding a plushie
 
-Add an entry to `src/plushies.js`, an image to `public/assets`, and optional voice files under `public/assets/voices/<id>/`. Update the manifest tests when adding or removing characters. The original assets and their attribution remain with the upstream project. Blue Archive and associated artwork/voices belong to their respective owners.
+Add an entry to `src/plushies.js`, an image to `public/assets`, and optional voice files under `public/assets/voices/<id>/`. Update manifest tests when adding or removing characters. Blue Archive and associated artwork/voices belong to their respective owners.

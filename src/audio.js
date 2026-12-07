@@ -1,4 +1,4 @@
-import { getPlushie, squeaks, rubSounds } from './plushies.js';
+import { getPlushie, squeaks } from './plushies.js';
 
 // Shared audio service: one context/cache across character changes. Playback is
 // started only by a user interaction; selection and muting stop all old sounds.
@@ -20,7 +20,7 @@ export function createAudio(initialMuted = false) {
       ctx ||= new AudioContext();
       if (ctx.state === 'suspended') ctx.resume().catch(() => {});
     } catch { return; }
-    for (const url of [...squeaks, ...rubSounds, ...getPlushie(id).voices]) {
+    for (const url of [...squeaks, ...getPlushie(id).voices]) {
       if (buffers.has(url) || pending.has(url)) continue;
       const context = ctx;
       pending.add(url);
@@ -117,9 +117,10 @@ export function createAudio(initialMuted = false) {
     if (muted) return;
     prepare(id);
     const spoke = maybeVoice(id, rubbing ? 0.16 : 0.28);
-    const urls = rubbing ? rubSounds : squeaks;
-    const volume = rubbing ? (spoke ? 0.45 : 0.85) : (spoke ? 0.35 : 0.6);
-    play(pick(rubbing ? 'rub' : 'pat', urls), volume, (rubbing ? 0.96 : 0.97) + Math.random() * 0.08);
+    // Rubbing has no generic sound effect. Student voice lines are unchanged.
+    if (!rubbing) {
+      play(pick('pat', squeaks), spoke ? 0.35 : 0.6, 0.97 + Math.random() * 0.08);
+    }
   }
 
   function stopAll() {
