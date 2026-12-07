@@ -286,8 +286,10 @@ footer a:hover { color: var(--fg); }
   transform-origin: 45% 45%;
   will-change: transform, opacity;
   transition: opacity 0.14s ease-out;
-  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 15%);
-  mask-image: linear-gradient(to right, transparent 0%, #000 15%);
+  /* Each frame has at least 5 transparent pixels on its right edge.
+     Mask the last 3% to prevent sampling pixels from the next frame. */
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 15%, #000 97%, transparent 97%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 15%, #000 97%, transparent 97%);
 }
 
 .pat-hand.is-visible {
